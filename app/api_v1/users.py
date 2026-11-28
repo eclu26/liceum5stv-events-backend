@@ -69,7 +69,6 @@ async def auth(req_user: AuthUserRequest) -> AuthUserResponse:
 
     payload = {
         "sub": user.get('id'),
-        "is_admin": user.get('is_admin'),
         "exp": datetime.now(timezone.utc) + timedelta(minutes=settings.jwt_time)
     }
 
@@ -79,7 +78,7 @@ async def auth(req_user: AuthUserRequest) -> AuthUserResponse:
         jwt=token
     )
 
-@router.post('/check-logged-user', response_model=CheckLoggedUserResponse)
+@router.get('/check-logged-user', response_model=CheckLoggedUserResponse)
 async def check_logged_user(credentials: Annotated[HTTPAuthorizationCredentials, Depends(security)]) -> CheckLoggedUserResponse:
     token = credentials.credentials
 
