@@ -78,8 +78,8 @@ async def auth(req_user: AuthUserRequest) -> AuthUserResponse:
         jwt=token
     )
 
-@router.get('/check-logged-user', response_model=CheckLoggedUserResponse)
-async def check_logged_user(credentials: Annotated[HTTPAuthorizationCredentials, Depends(security)]) -> CheckLoggedUserResponse:
+@router.get('/check-logged-user', response_model=UserProfileResponse)
+async def check_logged_user(credentials: Annotated[HTTPAuthorizationCredentials, Depends(security)]) -> UserProfileResponse:
     token = credentials.credentials
 
     try:
@@ -101,7 +101,32 @@ async def check_logged_user(credentials: Annotated[HTTPAuthorizationCredentials,
             status_code=404
         )
 
-    return CheckLoggedUserResponse(
+    return UserProfileResponse(
+        id=response.data[0].get('id'),
+        is_admin=response.data[0].get('is_admin'),
+        surname=response.data[0].get('surname'),
+        name=response.data[0].get('name'),
+        middle_name=response.data[0].get('middle_name'),
+        nickname=response.data[0].get('nickname'),
+        birthday=response.data[0].get('birthday'),
+        phone=response.data[0].get('phone')
+    )
+
+@router.get('/{id}', response_model=UserProfileResponse)
+async def check_logged_user(id: str) -> UserProfileResponse:
+    response = (
+        database.table("users")
+        .select("*")
+        .eq("id", id)
+        .execute()
+    )
+
+    if len(response.data) < 1:
+        raise HTTPException(
+            status_code=404
+        )
+
+    return UserProfileResponse(
         id=response.data[0].get('id'),
         is_admin=response.data[0].get('is_admin'),
         surname=response.data[0].get('surname'),

@@ -8,6 +8,6 @@ class Settings(BaseSettings):
 
     jwt_key: str
     jwt_algorithm: str = "HS256"
-    jwt_time: int = 60
+    jwt_time: int = 1440
 
 settings = Settings()

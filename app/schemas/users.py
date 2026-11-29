@@ -32,7 +32,7 @@ class AuthUserResponse(BaseModel):
 class CheckLoggedUserRequest(BaseModel):
     jwt: str
 
-class CheckLoggedUserResponse(BaseModel):
+class UserProfileResponse(BaseModel):
     id: str
     is_admin: bool
     surname: str
