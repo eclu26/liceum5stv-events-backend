@@ -17,3 +17,24 @@ class GetMembersResponse(BaseModel):
     model_config = {
         "from_attributes": True
     }
+
+class CreateRequest(BaseModel):
+    title: str
+    when: str
+
+class CreateResponse(BaseModel):
+    id: str
+
+    model_config = {
+        "from_attributes": True
+    }
+
+class AddMemberRequest(BaseModel):
+    team_id: str
+
+class AddMemberResponse(BaseModel):
+    team_id: str    
+
+    model_config = {
+        "from_attributes": True
+    }

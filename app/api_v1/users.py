@@ -112,6 +112,28 @@ async def check_logged_user(credentials: Annotated[HTTPAuthorizationCredentials,
         phone=response.data[0].get('phone')
     )
 
+@router.get('/get-all', response_model=list[UserProfileResponse])
+async def get_all() -> list[UserProfileResponse]:
+    response = (
+        database.table("users")
+        .select("*")
+        .execute()
+    )
+
+    return [
+        UserProfileResponse(
+            id=item["id"],
+            is_admin=item["is_admin"],
+            surname=item["surname"],
+            name=item["name"],
+            middle_name=item["middle_name"],
+            nickname=item["nickname"],
+            birthday=item["birthday"],
+            phone=item["phone"]
+        )
+        for item in response.data
+    ]
+
 @router.get('/{id}', response_model=UserProfileResponse)
 async def check_logged_user(id: str) -> UserProfileResponse:
     response = (

@@ -1,12 +1,19 @@
+from typing import Annotated
+
 from fastapi import APIRouter, HTTPException
+from fastapi.params import Depends
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.database import client as database
-from app.schemas.teams import GetAllResponse, GetMembersResponse
+from app.schemas.teams import *
+from app.api_v1.funcs.user import is_admin
 
 router = APIRouter(
     prefix="/api/v1/teams",
     tags=["Teams"]
 )
+
+security = HTTPBearer()
 
 @router.get('/get-all', response_model=list[GetAllResponse])
 async def get_all() -> list[GetAllResponse]:
@@ -56,3 +63,44 @@ async def get_members(id: str) -> list[GetMembersResponse]:
         ))
 
     return members
+
+@router.post('/create', response_model=CreateResponse)
+async def create(credentials: Annotated[HTTPAuthorizationCredentials, 
+                                        Depends(security)], data: CreateRequest) -> CreateResponse:
+    if await is_admin(credentials) == False:
+        raise HTTPException(
+            status_code=403
+        )
+    else:
+        response = (
+            database.table("teams")
+            .insert({
+                "title": data.title
+            })
+            .execute()
+        )
+
+        return CreateResponse(
+            id=response.data[0].get("id")
+        )
+
+@router.post('/{id}/add-member')
+async def add_member(id: str, credentials: Annotated[HTTPAuthorizationCredentials, 
+                                        Depends(security)], data: AddMemberRequest) -> AddMemberResponse:
+    if await is_admin(credentials) == False:
+        raise HTTPException(
+            status_code=403
+        )
+    else:
+        response = (
+            database.table("team_members")
+            .insert({
+                "team_id": id,
+                "user_id": data.user_id
+            })
+            .execute()
+        )
+
+        return AddMemberResponse(
+            user_id=response.data[0].get("user_id")
+        )

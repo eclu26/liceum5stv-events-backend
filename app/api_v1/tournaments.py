@@ -1,12 +1,18 @@
-from fastapi import APIRouter, HTTPException
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.database import client as database
-from app.schemas.tournaments import GetAllResponse, GetMembersResponse
+from app.schemas.tournaments import *
+from app.api_v1.funcs.user import is_admin
 
 router = APIRouter(
     prefix="/api/v1/tournaments",
     tags=["Tournaments"]
 )
+
+security = HTTPBearer()
 
 @router.get('/get-all', response_model=list[GetAllResponse])
 async def get_all() -> list[GetAllResponse]:
@@ -55,3 +61,45 @@ async def get_members(id: str) -> list[GetMembersResponse]:
         ))
 
     return members
+
+@router.post('/create', response_model=CreateResponse)
+async def create(credentials: Annotated[HTTPAuthorizationCredentials, 
+                                        Depends(security)], data: CreateRequest) -> CreateResponse:
+    if await is_admin(credentials) == False:
+        raise HTTPException(
+            status_code=403
+        )
+    else:
+        response = (
+            database.table("tournaments")
+            .insert({
+                "title": data.title,
+                "when": data.when
+            })
+            .execute()
+        )
+
+        return CreateResponse(
+            id=response.data[0].get("id")
+        )
+
+@router.post('/{id}/add-member')
+async def add_member(id: str, credentials: Annotated[HTTPAuthorizationCredentials, 
+                                        Depends(security)], data: AddMemberRequest) -> AddMemberResponse:
+    if await is_admin(credentials) == False:
+        raise HTTPException(
+            status_code=403
+        )
+    else:
+        response = (
+            database.table("tournament_members")
+            .insert({
+                "tournament_id": id,
+                "team_id": data.team_id
+            })
+            .execute()
+        )
+
+        return AddMemberResponse(
+            team_id=response.data[0].get("team_id")
+        )
