@@ -103,3 +103,22 @@ async def add_member(id: str, credentials: Annotated[HTTPAuthorizationCredential
         return AddMemberResponse(
             team_id=response.data[0].get("team_id")
         )
+
+@router.delete('/{id}/members/{team_id}', status_code=204)
+async def remove_member(id: str, team_id: str, credentials: Annotated[HTTPAuthorizationCredentials,
+                                        Depends(security)]) -> None:
+    if await is_admin(credentials) == False:
+        raise HTTPException(status_code=403)
+
+    database.table("tournament_members").delete().eq("tournament_id", id).eq("team_id", team_id).execute()
+
+@router.delete('/{id}', status_code=204)
+async def delete_tournament(id: str, credentials: Annotated[HTTPAuthorizationCredentials,
+                                        Depends(security)]) -> None:
+    if await is_admin(credentials) == False:
+        raise HTTPException(status_code=403)
+
+    database.table("tournament_members").delete().eq("tournament_id", id).execute()
+    response = database.table("tournaments").delete().eq("id", id).select("id").execute()
+    if not response.data:
+        raise HTTPException(status_code=404)
