@@ -5,6 +5,7 @@ class Settings(BaseSettings):
 
     supabase_url: str
     supabase_key: str
+    tournament_bracket_bucket: str = "tournament-brackets"
 
     jwt_key: str
     jwt_algorithm: str = "HS256"
